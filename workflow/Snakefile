@@ -1,0 +1,95 @@
+"""readloss workflow for large screens on a workstation or a cluster.
+
+Each run is an independent job: streamed download, DIAMOND search and assignment.
+Results are gathered into one table with a summary report and a figure.
+Run:  snakemake -s workflow/Snakefile --configfile workflow/config.yaml --cores 16
+On a cluster add the executor of your scheduler, e.g. --executor slurm --jobs 50.
+"""
+import csv
+import os
+
+OUT = config.get("outdir", "readloss_results")
+with open(config["runs"]) as fh:
+    _rows = list(csv.DictReader(fh, delimiter="\t"))
+RUNS = {r["run"]: (r.get("label") or r["run"]) for r in _rows}
+SEX = {r["run"]: r["sex"] for r in _rows if (r.get("sex") or "").strip()}     # optional column sex
+COPIES = {r["run"]: r["copies"] for r in _rows if (r.get("copies") or "").strip()}  # optional, gene=n,gene=n
+SPOTS = {r["run"]: r["spots"] for r in _rows if (r.get("spots") or "").strip()}      # optional, from readloss depth
+PANEL_FAA = config.get("panel_faa")    # optional: panel of single-copy genes built into the database
+HITS_DIR = config.get("hits_dir")      # optional: reuse existing hit tables named <run>.hits.tsv
+
+
+def common():
+    return (f"--genes {config['genes']} --proteins {config['proteins']} "
+            f"--min-aln {config.get('min_aln', 30)} --margin {config.get('margin', 5)} "
+            f"--min-identity {config.get('min_identity', 75)} --absent-max {config.get('absent_max', 0.10)} "
+            f"--present-min {config.get('present_min', 0.30)} --min-expected {config.get('min_expected', 10)} "
+            f"--rule {config.get('rule', 'symmetric')}"
+            + (f" --assignable {config['assignable']}" if config.get("assignable") else "")
+            + (f" --panel {OUT}/family.panel.tsv" if PANEL_FAA else "")
+            + (f" --cds {config['cds']}" if config.get("cds") else "")
+            + (" --gc-correct" if config.get("gc_correct") else ""))
+
+
+rule all:
+    input:
+        f"{OUT}/results.tsv",
+        f"{OUT}/report.tsv",
+        f"{OUT}/ratios.pdf"
+
+
+rule makedb:
+    input: config["family"]
+    output: f"{OUT}/family.dmnd"
+    log: f"{OUT}/logs/makedb.log"
+    params: panel=f"--panel {PANEL_FAA}" if PANEL_FAA else ""
+    shell: "readloss makedb --family {input} {params.panel} --out {OUT}/family > {log} 2>&1"
+
+
+rule test_run:
+    input:
+        db=rules.makedb.output,
+        hits=(lambda w: f"{HITS_DIR}/{w.run}.hits.tsv") if HITS_DIR else []
+    output: f"{OUT}/runs/{{run}}.tsv"
+    params:
+        label=lambda w: RUNS[w.run],
+        source=lambda w: (f"--hits {HITS_DIR}/{w.run}.hits.tsv" if HITS_DIR else
+                          f"--run {w.run} --stream --spots {SPOTS.get(w.run, config.get('spots', 15000000))} "
+                          f"--spots-max {config.get('spots_max', 40000000)} --workdir {OUT}/hits/{w.run} "
+                          f"--blocks {config.get('blocks', 1)}")
+               + (f" --sex {SEX[w.run]}" if w.run in SEX else "")
+               + (f" --copies {COPIES[w.run]}" if w.run in COPIES else ""),
+        common=common()
+    threads: config.get("threads", 4)
+    resources:
+        mem_mb=config.get("mem_mb", 8000)
+    retries: config.get("retries", 2)
+    log: f"{OUT}/logs/{{run}}.log"
+    shell:
+        "readloss test {params.source} --label {params.label} --db {input.db} --threads {threads} "
+        "{params.common} --out {output}.tmp > {log} 2>&1 && mv {output}.tmp {output}"
+
+
+rule gather:
+    input: expand(f"{OUT}/runs/{{run}}.tsv", run=RUNS)
+    output: f"{OUT}/results.tsv"
+    run:
+        header, rows = None, []
+        for p in input:
+            with open(p) as fh:
+                lines = fh.read().splitlines()
+            header = header or lines[0]
+            rows += lines[1:]
+        with open(output[0], "w") as fh:
+            fh.write("\n".join([header] + rows) + "\n")
+
+
+rule report:
+    input: rules.gather.output
+    output:
+        tsv=f"{OUT}/report.tsv",
+        fig=f"{OUT}/ratios.pdf"
+    params:
+        th=lambda w: (f"--absent-max {config.get('absent_max', 0.10)} --present-min {config.get('present_min', 0.30)} "
+                      f"--min-expected {config.get('min_expected', 10)}")
+    shell: "readloss report --results {input} --out {output.tsv} --plot {output.fig} {params.th}"

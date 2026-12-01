@@ -1,0 +1,26 @@
+# Edit the paths, then run
+#   snakemake -s workflow/Snakefile --configfile workflow/config.yaml --cores 16
+runs: ejemplos/dcx/runs.tsv          # columns run and label
+family: ejemplos/dcx/family.faa
+genes: ejemplos/dcx/genes.tsv
+proteins: ejemplos/dcx/proteins.tsv
+outdir: readloss_results
+spots: 15000000                      # first depth; check with readloss depth
+spots_max: 40000000                  # repeat of intermediate runs; 0 disables it
+threads: 4                           # per run
+mem_mb: 8000
+retries: 2                           # download failures are retried by Snakemake
+# assignment rule and thresholds (defaults of the doublecortin calibration)
+min_aln: 30
+margin: 5
+min_identity: 75
+absent_max: 0.10
+present_min: 0.30
+min_expected: 10
+rule: symmetric                      # census reproduces the doublecortin census
+# assignable: selftest.tsv            # from readloss selftest; corrects the expected count
+# panel_faa: panel.faa                # single-copy genes (readloss panel); second expectation and GC curve
+# blocks: 4                           # spread the spots along each run
+# cds: cds.fna                        # coding sequences of candidate and controls, for the GC diagnostics
+# gc_correct: false
+# hits_dir: path/to/tables            # optional: reuse <run>.hits.tsv instead of downloading
