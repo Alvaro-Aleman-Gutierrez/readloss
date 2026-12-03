@@ -47,7 +47,9 @@ def _num(x):
 
 def _save(fig, out):
     fig.savefig(out, bbox_inches="tight", dpi=200)
-    data = out.rsplit(".", 1)[0] + ".tsv"
+    # the table behind the figure: <out without extension>.data.tsv, so that it never overwrites an input
+    # (plot selftest --selftest selftest.tsv --out selftest.png would otherwise replace selftest.tsv)
+    data = out.rsplit(".", 1)[0] + ".data.tsv"
     return data
 
 

@@ -265,7 +265,7 @@ the family point to it, and it can then be added as `other`.
 ## Figures to decide what to trust
 
 `readloss plot` draws one figure per decision and writes, next to each image, a TSV with the values
-drawn, so it can be redrawn in R or Python.
+drawn (`selftest.data.tsv` for `selftest.png`), so it can be redrawn in R or Python.
 
 | Figure | Question | Command |
 |---|---|---|

@@ -458,6 +458,7 @@ def cmd_test(a):
     if a.hits:
         row = {"label": a.label or os.path.basename(a.hits)}
         row.update(_from_hits(a.hits, f, rule, th, a))
+        row["hits_table"] = os.path.abspath(a.hits)      # so that plot --results --run finds the reads
     elif a.sam:
         wd = a.workdir or tempfile.mkdtemp(prefix="readloss_")
         os.makedirs(wd, exist_ok=True)

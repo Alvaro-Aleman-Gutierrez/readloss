@@ -43,7 +43,7 @@ A protein FASTA with every member of the family, and two tables.
 `genes.tsv`
 
     gene    role       length_aa   location
-    DCX     candidate  357         X
+    DCX     candidate  357         autosome
     dclk1a  control    770         autosome
     dclk2a  control    826         autosome
     dclk3   other      0           autosome
