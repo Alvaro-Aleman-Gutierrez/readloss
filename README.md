@@ -166,8 +166,17 @@ one; otherwise readloss mostly returns uninformative. Details in
 
 ## Citation
 
+If you use readloss, please cite the software:
+
+Alemán-Gutiérrez, A. (2026). readloss (Version 1.0.1) [Computer software]. Zenodo.
+https://doi.org/10.5281/zenodo.24800854
+
+and the study in which the method was developed:
+
 Alemán-Gutiérrez, A. (2026). Cypriniform fishes lost doublecortin repeatedly despite strong
 purifying selection on the gene. EcoEvoRxiv. https://doi.org/10.32942/X2J97B
+
+The validation data are archived at https://doi.org/10.5281/zenodo.24800859.
 
 ## License
 
